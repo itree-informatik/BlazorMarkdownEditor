@@ -93,23 +93,30 @@ public partial class MarkdownEditor : ComponentBase, IAsyncDisposable
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-            _module = await JS.InvokeAsync<IJSObjectReference>("import", ModulePath);
-
-        if (_module is null)
-            return;
-
-        if (_pendingSelection is { } selection)
+        try
         {
-            // The re-render rewrote the textarea value and dropped the caret;
-            // restore the selection the toolbar action set.
-            _pendingSelection = null;
-            await _module.InvokeVoidAsync("restoreSelection", _textAreaId, selection.Start, selection.End);
-        }
+            if (firstRender)
+                _module = await JS.InvokeAsync<IJSObjectReference>("import", ModulePath);
 
-        // Syntax-highlight code blocks whenever the preview is on screen.
-        if (Readonly || _activeTab == Tab.Preview)
-            await _module.InvokeVoidAsync("highlight", _previewId);
+            if (_module is null)
+                return;
+
+            if (_pendingSelection is { } selection)
+            {
+                // The re-render rewrote the textarea value and dropped the caret;
+                // restore the selection the toolbar action set.
+                _pendingSelection = null;
+                await _module.InvokeVoidAsync("restoreSelection", _textAreaId, selection.Start, selection.End);
+            }
+
+            // Syntax-highlight code blocks whenever the preview is on screen.
+            if (Readonly || _activeTab == Tab.Preview)
+                await _module.InvokeVoidAsync("highlight", _previewId);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone (e.g. page closed) — there is no DOM left to update.
+        }
     }
 
     private async Task OnInputAsync(string value)
@@ -127,8 +134,17 @@ public partial class MarkdownEditor : ComponentBase, IAsyncDisposable
         if (_module is null)
             return;
 
-        var result = await _module.InvokeAsync<ToolResult?>(
-            "applyTool", _textAreaId, tool.Before, tool.After, tool.Placeholder, tool.Mode.ToString().ToLowerInvariant());
+        ToolResult? result;
+        try
+        {
+            result = await _module.InvokeAsync<ToolResult?>(
+                "applyTool", _textAreaId, tool.Before, tool.After, tool.Placeholder, tool.Mode.ToString().ToLowerInvariant());
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone (e.g. page closed) — nothing to apply.
+            return;
+        }
 
         if (result is not null)
         {

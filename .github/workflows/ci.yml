@@ -20,7 +20,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Restore
         run: dotnet restore BlazorMarkdownEditor.slnx
@@ -30,7 +30,7 @@ jobs:
 
       - name: Test
         # global.json opts dotnet test into Microsoft.Testing.Platform (required by
-        # xunit.v3 4.x on the .NET 10 SDK), which takes the solution via --solution.
+        # xunit.v3 4.x on the .NET 10+ SDK), which takes the solution via --solution.
         run: dotnet test --solution BlazorMarkdownEditor.slnx --configuration Release --no-build
 
   publish:
@@ -52,7 +52,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Pack
         run: >
