@@ -1,0 +1,8 @@
+# Line endings: the repository always stores LF; the working copy uses the platform's native
+# line endings (CRLF with Git for Windows, LF on Linux) and is normalized back to LF on commit.
+# Without this rule, Linux Git reports every file that Git for Windows checked out with CRLF
+# over the SMB share as modified.
+* text=auto
+
+# Shell scripts run on Linux and need LF, even when checked out on Windows.
+*.sh text eol=lf
